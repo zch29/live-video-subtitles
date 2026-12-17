@@ -20,6 +20,7 @@
   let generation = 0;
   let until = video.currentTime;
   let complete = false;
+  let failure = '';
   let holding = false;
   let resume = false;
   let timer;
@@ -75,6 +76,7 @@
     generation++;
     cues = [];
     complete = false;
+    failure = '';
     until = video.currentTime;
     overlay.caption('');
     if (!video.ended) hold();
@@ -100,12 +102,16 @@
       return;
     }
     const now = video.currentTime;
+    if (failure && now >= until) {
+      stop(failure);
+      return;
+    }
     if (ready && performance.now() - lastReport >= 500) {
       lastReport = performance.now();
       port.postMessage({type: 'position', generation, position: now});
     }
-    if (!complete && now >= until - 0.15) hold();
-    if (holding && (complete || until - now >= 8)) {
+    if (!complete && !failure && now >= until - 0.15) hold();
+    if (holding && (complete || failure || until - now >= 8)) {
       status('');
       release();
     }
@@ -123,7 +129,12 @@
       return;
     }
     if (event.generation !== generation) return;
-    if (event.type === 'failed') return stop(event.text);
+    if (event.type === 'failed') {
+      // The failed segment may be well ahead of the current video position.
+      failure = event.text;
+      tick();
+      return;
+    }
     if (event.type === 'cue') cues.push(event);
     if (event.type === 'buffer' || event.type === 'complete') {
       until = event.until;

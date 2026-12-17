@@ -79,3 +79,19 @@ test('a source error releases the video and exposes the reason', () => {
   assert.equal(video.paused, false);
   assert.equal(display.text, '');
 });
+
+test('a later source error keeps already translated buffer on the timeline', () => {
+  const {video, sent, display, hook, tick} = fixture();
+  const generation = sent[0].generation;
+  hook.message({type: 'cue', generation, start: 2, end: 5, text: '仍可显示'});
+  hook.message({type: 'buffer', generation, until: 5});
+  hook.message({type: 'failed', generation, text: '下一段读取失败'});
+  assert.equal(video.paused, false);
+  video.currentTime = 2;
+  tick();
+  assert.equal(display.text, '仍可显示');
+  video.currentTime = 5;
+  tick();
+  assert.equal(display.text, '');
+  assert.equal(display.status, '下一段读取失败');
+});
