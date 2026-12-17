@@ -3,7 +3,7 @@ const offscreenUrl = chrome.runtime.getURL('offscreen.html');
 
 const request = (type, data = {}) => chrome.runtime.sendMessage({ target: 'capture', type, ...data });
 
-chrome.action.onClicked.addListener(async tab => {
+async function toggle(tab) {
   if (opening || !tab.id) return;
   opening = true;
   try {
@@ -16,6 +16,11 @@ chrome.action.onClicked.addListener(async tab => {
       }
     }
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['overlay.js'] });
+    const url = new URL(tab.url);
+    if (url.hostname === 'www.youtube.com' && url.pathname === '/watch' && url.searchParams.has('v')) {
+      await chrome.scripting.executeScript({target: {tabId: tab.id}, files: ['ahead.js']});
+      return;
+    }
     if (!documents.length) {
       await chrome.offscreen.createDocument({
         url: 'offscreen.html',
@@ -34,6 +39,31 @@ chrome.action.onClicked.addListener(async tab => {
   } finally {
     opening = false;
   }
+}
+
+chrome.action.onClicked.addListener(toggle);
+
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== 'ahead' || !port.sender.tab?.id) return;
+  const ws = new WebSocket('ws://127.0.0.1:18765/ahead');
+  const tabId = port.sender.tab.id;
+  let closed = false;
+  const shutdown = () => {
+    if (closed) return;
+    closed = true;
+    ws.close();
+    port.disconnect();
+    chrome.action.setBadgeText({tabId, text: ''}).catch(() => {});
+  };
+  port.onDisconnect.addListener(shutdown);
+  port.onMessage.addListener(message => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+  });
+  ws.onclose = shutdown;
+  ws.onmessage = ({data}) => {
+    if (!closed) port.postMessage(JSON.parse(data));
+  };
+  chrome.action.setBadgeText({tabId, text: '预读'}).catch(() => {});
 });
 
 chrome.runtime.onMessage.addListener((message, sender) => {

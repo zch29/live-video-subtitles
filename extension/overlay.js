@@ -26,7 +26,6 @@
   const [status, zh] = lines;
   shadow.append(style, ...lines);
 
-  let expires;
   let statusTimer;
   let translated = 0;
   let primaryVideo;
@@ -34,6 +33,7 @@
   let pendingTranslation;
 
   function setLine(line, text = '') {
+    if (line.textContent === text) return;
     line.textContent = text;
     line.hidden = !text;
   }
@@ -67,13 +67,11 @@
     paused = state === 'pause' || state === 'seeking';
     if (state === 'seeking' || state === 'seeked' || changed) {
       clearCaptions();
-    } else if (paused) {
-      clearTimeout(expires);
     } else if (state === 'playing') {
       if (pendingTranslation) displayTranslation(pendingTranslation);
       pendingTranslation = undefined;
-      scheduleExpiry();
     }
+    if (globalThis.movieSubtitleOverlay?.stopAhead) return;
     chrome.runtime.sendMessage({ target: 'playback', event: changed && state === 'playing' ? 'seeked' : state }).catch(() => {});
   }
 
@@ -81,15 +79,7 @@
 
     translated = 0;
     pendingTranslation = undefined;
-    clearTimeout(expires);
     setLine(zh);
-  }
-
-  function scheduleExpiry() {
-    clearTimeout(expires);
-    expires = setTimeout(() => {
-      setLine(zh);
-    }, 2200);
   }
 
   function displayTranslation(event) {
@@ -100,7 +90,6 @@
     }
     translated = event.id;
     setLine(zh, event.text);
-    scheduleExpiry();
   }
 
   document.addEventListener('fullscreenchange', mount);
@@ -124,7 +113,15 @@
       displayTranslation(event);
     }
   });
-  globalThis.movieSubtitleOverlay = { reportPlayback };
+  globalThis.movieSubtitleOverlay = {
+    reportPlayback,
+    caption: text => setLine(zh, text),
+    status(text) {
+      clearTimeout(statusTimer);
+      setLine(status, text);
+      if (text && !text.includes('正在预读')) statusTimer = setTimeout(() => setLine(status), 6000);
+    },
+  };
   mount();
   reportPlayback();
 })();

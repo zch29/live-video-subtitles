@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "日语中文字幕",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "offscreen", "scripting", "tabCapture"],
   "host_permissions": ["http://127.0.0.1:18765/*"],

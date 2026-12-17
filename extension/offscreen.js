@@ -44,7 +44,7 @@ async function start({tabId,streamId}) {
     };
     tap.port.onmessage=({data})=>{
       if(active!==s||s.paused||!s.ready||ws.readyState!==1)return;
-      if(ws.bufferedAmount>256000){stop('本机服务积压，请检查终端后重新开启');return;}
+      if(ws.bufferedAmount>16000){stop('识别或翻译赶不上播放。请先暂停视频，再重新开启字幕');return;}
       ws.send(Int16Array.from(data,x=>Math.round(Math.max(-1,Math.min(1,x))*32767)));
     };
   }catch(e){
