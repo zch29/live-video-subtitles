@@ -16,10 +16,10 @@ cd live-video-subtitles
 
 ## 模型和性能
 
-- [Whisper small 多语言版](https://huggingface.co/Systran/faster-whisper-small) 默认在 CPU 上用 INT8 识别，固定日语。自动缓存到 models。手动下载时把完整模型放到 models/whisper-small，启动前在 PowerShell 设置 `$env:ASR_MODEL=".\models\whisper-small"`。
+- [Whisper small 多语言版](https://huggingface.co/Systran/faster-whisper-small) 默认在 CPU 上用 INT8 识别，固定日语。首次运行自动从 Hugging Face 下载并缓存到 models。若 CPU 跟不上，可尝试 `$env:ASR_MODEL="base"`。GTX 1060 留给翻译模型，避免 Windows 旧版 CUDA / cuDNN 依赖阻塞安装。
 - [Qwen2.5 3B](https://ollama.com/library/qwen2.5:3b) 由 Ollama 本地运行，参考上一句日语。可提前运行 `ollama pull qwen2.5:3b`。运行时用 `ollama ps` 查看 PROCESSOR 栏实际 GPU 占比。显卡或驱动不支持时可能回退 CPU。
 - 约 0.38 秒停顿或连续 4.6 秒触发分段翻译。识别与翻译并行，终端显示两阶段耗时和等待队列。队列持续增大时暂停视频等待，或改用 `$env:ASR_MODEL="base"` 后重启服务。背景音乐、多人说话可能产生误识别，跨域播放器的跳转事件和原生视频全屏可能受限。
-- 本机接口使用 127.0.0.1:18765 和 Ollama 默认端口 11434。音频仅在本机处理。模型请按各自许可证使用。
+- 本机接口使用 127.0.0.1:18765 和 Ollama 默认端口 11434。音频仅在本机处理。扩展仅向本机回环地址发送已捕获音频。模型请按各自许可证使用。
 
 ## 排障
 

@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "offscreen", "scripting", "tabCapture"],
+  "host_permissions": ["http://127.0.0.1:18765/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "开启或关闭日语中文字幕" },
-  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" }
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' ws://127.0.0.1:18765;" }
 }

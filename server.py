@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["faster-whisper==1.1.1", "websockets==14.2"]
+# dependencies = ["faster-whisper==1.1.1", "websockets==14.2", "requests>=2.32,<3"]
 # ///
 """Japanese tab audio to Chinese captions on localhost."""
 import asyncio
@@ -9,6 +9,7 @@ import os
 import re
 import time
 import urllib.request
+import urllib.error
 from pathlib import Path
 
 PORT = 18765
@@ -148,12 +149,19 @@ async def main():
     global asr
     from faster_whisper import WhisperModel
     from websockets.asyncio.server import serve
-    print("检查本地翻译模型…", translate("こんにちは。"))
+    print("检查本地翻译模型…")
+    try:
+        print("测试翻译：", translate("こんにちは。"))
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError(
+            "无法连接 Ollama。请安装 Ollama、启动它，并运行 "
+            "'ollama pull qwen2.5:3b' 后重试。"
+        ) from exc
     device = os.getenv("ASR_DEVICE", "cpu")
     path = os.getenv("ASR_MODEL", "small")
     print("载入 Whisper", path, device)
     asr = WhisperModel(path, device=device, compute_type="int8", cpu_threads=4,
-                       download_root=str(CACHE), local_files_only=(CACHE / "models--Systran--faster-whisper-small" / "refs" / "main").exists() and path=="small")
+                       download_root=str(CACHE))
     async with serve(handle, "127.0.0.1", PORT, origins=[re.compile(r"chrome-extension://[a-p]{32}")],
                      max_size=4096, compression=None):
         print("已就绪，可在视频页点击扩展图标。关闭此窗口可停止服务。")
